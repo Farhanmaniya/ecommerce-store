@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+test.http
+_audit/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
