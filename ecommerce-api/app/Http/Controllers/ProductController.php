@@ -5,15 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
+    public static function clearCatalogCache(): void
+    {
+        $version = (int) Cache::get('products.cache_version', 1);
+        Cache::put('products.cache_version', $version + 1, 86400);
+    }
+
     public function index(Request $request)
     {
-        return Product::with(['category', 'variants'])
+        $query = fn () => Product::with(['category', 'variants'])
             ->where('is_active', true)
             ->when($request->category, fn ($q, $slug) =>
                 $q->whereHas('category', fn ($c) => $c->where('slug', $slug)))
@@ -23,14 +30,28 @@ class ProductController extends Controller
             })
             ->latest()
             ->paginate(12);
+
+        if ($request->filled('search')) {
+            return $query();
+        }
+
+        $version = (int) Cache::get('products.cache_version', 1);
+        $category = (string) ($request->category ?: 'all');
+        $page = $request->integer('page', 1);
+
+        return Cache::remember("products.v{$version}.cat_{$category}.p_{$page}", 120, $query);
     }
 
     public function show(string $slug)
     {
-        return Product::with(['category', 'variants'])
-            ->where('slug', $slug)
-            ->where('is_active', true)
-            ->firstOrFail();
+        $version = (int) Cache::get('products.cache_version', 1);
+
+        return Cache::remember("products.v{$version}.slug.{$slug}", 120, fn () =>
+            Product::with(['category', 'variants'])
+                ->where('slug', $slug)
+                ->where('is_active', true)
+                ->firstOrFail()
+        );
     }
 
     public function adminIndex()
@@ -66,6 +87,7 @@ class ProductController extends Controller
         ]);
 
         $product->variants()->createMany($data['variants']);
+        self::clearCatalogCache();
 
         return response()->json($product->load(['category', 'variants']), 201);
     }
@@ -105,12 +127,15 @@ class ProductController extends Controller
             $product->variants()->whereNotIn('id', $keep)->delete();
         }
 
+        self::clearCatalogCache();
+
         return $product->load(['category', 'variants']);
     }
 
     public function destroy(Product $product)
     {
         $product->delete();
+        self::clearCatalogCache();
 
         return response()->noContent();
     }

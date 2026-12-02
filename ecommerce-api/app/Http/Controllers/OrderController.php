@@ -69,6 +69,8 @@ class OrderController extends Controller
             return $order;
         });
 
+        ProductController::clearCatalogCache();
+
         return response()->json($order->load('items'), 201);
     }
     public function index(Request $request)

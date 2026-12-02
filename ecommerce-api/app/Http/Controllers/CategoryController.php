@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
     public function index()
     {
-        return Category::orderBy('name')->get();
+        return Cache::remember('categories.all', 300, fn () => Category::orderBy('name')->get());
     }
 
     public function store(Request $request)
@@ -21,6 +22,9 @@ class CategoryController extends Controller
             'name' => $data['name'],
             'slug' => Str::slug($data['name']),
         ]);
+
+        Cache::forget('categories.all');
+        ProductController::clearCatalogCache();
 
         return response()->json($category, 201);
     }
