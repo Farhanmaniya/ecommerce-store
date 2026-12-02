@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -16,8 +17,10 @@ class ProductController extends Controller
             ->where('is_active', true)
             ->when($request->category, fn ($q, $slug) =>
                 $q->whereHas('category', fn ($c) => $c->where('slug', $slug)))
-            ->when($request->search, fn ($q, $s) =>
-                $q->where('name', 'like', '%' . addcslashes($s, '%_\\') . '%'))
+            ->when($request->search, function ($q, $s) {
+                $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $q->where('name', $operator, '%' . addcslashes($s, '%_\\') . '%');
+            })
             ->latest()
             ->paginate(12);
     }
