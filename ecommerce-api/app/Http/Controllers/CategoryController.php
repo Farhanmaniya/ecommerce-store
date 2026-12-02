@@ -11,7 +11,9 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        return Cache::store('file')->remember('categories.all', 300, fn () => Category::orderBy('name')->get());
+        return response()->json(
+            Cache::store('file')->remember('categories.all', 300, fn () => Category::orderBy('name')->get()->toArray())
+        );
     }
 
     public function store(Request $request)

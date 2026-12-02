@@ -41,7 +41,9 @@ class ProductController extends Controller
         $category = (string) ($request->category ?: 'all');
         $page = $request->integer('page', 1);
 
-        return $store->remember("products.v{$version}.cat_{$category}.p_{$page}", 120, $query);
+        return response()->json(
+            $store->remember("products.v{$version}.cat_{$category}.p_{$page}", 120, fn () => $query()->toArray())
+        );
     }
 
     public function show(string $slug)
@@ -49,11 +51,14 @@ class ProductController extends Controller
         $store = Cache::store('file');
         $version = (int) $store->get('products.cache_version', 1);
 
-        return $store->remember("products.v{$version}.slug.{$slug}", 120, fn () =>
-            Product::with(['category', 'variants'])
-                ->where('slug', $slug)
-                ->where('is_active', true)
-                ->firstOrFail()
+        return response()->json(
+            $store->remember("products.v{$version}.slug.{$slug}", 120, fn () =>
+                Product::with(['category', 'variants'])
+                    ->where('slug', $slug)
+                    ->where('is_active', true)
+                    ->firstOrFail()
+                    ->toArray()
+            )
         );
     }
 

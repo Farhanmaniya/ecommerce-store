@@ -1,6 +1,8 @@
 import { LayoutDashboard, LogOut, ShoppingBag } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { subscribeApiLoading } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import Logo from './Logo'
@@ -13,8 +15,12 @@ const linkClass = ({ isActive }) =>
 export default function Navbar() {
   const { user, logout } = useAuth()
   const { count, loading: cartLoading } = useCart()
+  const [apiLoading, setApiLoading] = useState(false)
   const navigate = useNavigate()
   const isAdmin = user?.role === 'admin'
+  const showBagSpinner = apiLoading || cartLoading
+
+  useEffect(() => subscribeApiLoading(setApiLoading), [])
 
   const handleLogout = async () => {
     navigate('/')
@@ -48,13 +54,13 @@ export default function Navbar() {
           {!isAdmin && (
             <NavLink to="/cart" aria-label="Cart" className={linkClass}>
               <span className="relative inline-flex items-center justify-center">
-                {cartLoading && (
+                {showBagSpinner && (
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -inset-1.5 animate-spin rounded-full border-2 border-accent/25 border-t-accent"
                   />
                 )}
-                <ShoppingBag size={18} strokeWidth={1.75} className={cartLoading ? 'opacity-70' : ''} />
+                <ShoppingBag size={18} strokeWidth={1.75} className={showBagSpinner ? 'opacity-70' : ''} />
                 {count > 0 && (
                   <span className="absolute -right-2.5 -top-2 min-w-4 rounded-md bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-paper">
                     {count}
