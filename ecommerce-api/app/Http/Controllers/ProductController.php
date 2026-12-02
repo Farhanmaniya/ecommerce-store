@@ -14,8 +14,9 @@ class ProductController extends Controller
 {
     public static function clearCatalogCache(): void
     {
-        $version = (int) Cache::get('products.cache_version', 1);
-        Cache::put('products.cache_version', $version + 1, 86400);
+        $store = Cache::store('file');
+        $version = (int) $store->get('products.cache_version', 1);
+        $store->put('products.cache_version', $version + 1, 86400);
     }
 
     public function index(Request $request)
@@ -35,18 +36,20 @@ class ProductController extends Controller
             return $query();
         }
 
-        $version = (int) Cache::get('products.cache_version', 1);
+        $store = Cache::store('file');
+        $version = (int) $store->get('products.cache_version', 1);
         $category = (string) ($request->category ?: 'all');
         $page = $request->integer('page', 1);
 
-        return Cache::remember("products.v{$version}.cat_{$category}.p_{$page}", 120, $query);
+        return $store->remember("products.v{$version}.cat_{$category}.p_{$page}", 120, $query);
     }
 
     public function show(string $slug)
     {
-        $version = (int) Cache::get('products.cache_version', 1);
+        $store = Cache::store('file');
+        $version = (int) $store->get('products.cache_version', 1);
 
-        return Cache::remember("products.v{$version}.slug.{$slug}", 120, fn () =>
+        return $store->remember("products.v{$version}.slug.{$slug}", 120, fn () =>
             Product::with(['category', 'variants'])
                 ->where('slug', $slug)
                 ->where('is_active', true)

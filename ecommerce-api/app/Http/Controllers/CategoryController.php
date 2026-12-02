@@ -11,7 +11,7 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        return Cache::remember('categories.all', 300, fn () => Category::orderBy('name')->get());
+        return Cache::store('file')->remember('categories.all', 300, fn () => Category::orderBy('name')->get());
     }
 
     public function store(Request $request)
@@ -23,7 +23,7 @@ class CategoryController extends Controller
             'slug' => Str::slug($data['name']),
         ]);
 
-        Cache::forget('categories.all');
+        Cache::store('file')->forget('categories.all');
         ProductController::clearCatalogCache();
 
         return response()->json($category, 201);
