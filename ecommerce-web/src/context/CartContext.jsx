@@ -8,12 +8,14 @@ const CartContext = createContext(null)
 export function CartProvider({ children }) {
   const { user } = useAuth()
   const [cart, setCart] = useState({ userId: null, items: [], total: 0 })
+  const [pendingCount, setPendingCount] = useState(0)
 
   // The cart is tagged with the user who fetched it, so another user never sees stale items.
   const mine = Boolean(user) && cart.userId === user.id
   const items = mine ? cart.items : []
   const total = mine ? cart.total : 0
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
+  const loading = (Boolean(user) && !mine) || pendingCount > 0
 
   useEffect(() => {
     if (!user) return
@@ -26,29 +28,45 @@ export function CartProvider({ children }) {
     }
   }, [user])
 
-  const refreshCart = useCallback(async () => {
-    const res = await api.get('/cart')
-    setCart({ userId: user.id, ...res.data })
-  }, [user])
+  const withLoading = useCallback(async (fn) => {
+    setPendingCount((c) => c + 1)
+    try {
+      return await fn()
+    } finally {
+      setPendingCount((c) => Math.max(0, c - 1))
+    }
+  }, [])
 
-  const addToCart = async (variantId, quantity) => {
-    await api.post('/cart', { variant_id: variantId, quantity })
-    await refreshCart()
-  }
+  const refreshCart = useCallback(
+    () =>
+      withLoading(async () => {
+        const res = await api.get('/cart')
+        setCart({ userId: user.id, ...res.data })
+      }),
+    [user, withLoading],
+  )
 
-  const updateQuantity = async (id, quantity) => {
-    await api.put(`/cart/${id}`, { quantity })
-    await refreshCart()
-  }
+  const addToCart = (variantId, quantity) =>
+    withLoading(async () => {
+      await api.post('/cart', { variant_id: variantId, quantity })
+      await refreshCart()
+    })
 
-  const removeItem = async (id) => {
-    await api.delete(`/cart/${id}`)
-    await refreshCart()
-  }
+  const updateQuantity = (id, quantity) =>
+    withLoading(async () => {
+      await api.put(`/cart/${id}`, { quantity })
+      await refreshCart()
+    })
+
+  const removeItem = (id) =>
+    withLoading(async () => {
+      await api.delete(`/cart/${id}`)
+      await refreshCart()
+    })
 
   return (
     <CartContext.Provider
-      value={{ items, total, count, loaded: mine, refreshCart, addToCart, updateQuantity, removeItem }}
+      value={{ items, total, count, loaded: mine, loading, refreshCart, addToCart, updateQuantity, removeItem }}
     >
       {children}
     </CartContext.Provider>

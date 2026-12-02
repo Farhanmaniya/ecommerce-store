@@ -8,6 +8,7 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
 import OrderDetail from "./pages/OrderDetail";
 import Orders from "./pages/Order";
 import ProductDetail from "./pages/ProductDetail";
@@ -31,10 +32,7 @@ export default function App() {
             <Route path="/orders/:id" element={<OrderDetail />} />
           </Route>
 
-          <Route
-            path="*"
-            element={<p className="text-muted">Page not found.</p>}
-          />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         <Route element={<AuthLayout />}>

@@ -12,7 +12,7 @@ const linkClass = ({ isActive }) =>
 
 export default function Navbar() {
   const { user, logout } = useAuth()
-  const { count } = useCart()
+  const { count, loading: cartLoading } = useCart()
   const navigate = useNavigate()
   const isAdmin = user?.role === 'admin'
 
@@ -47,8 +47,14 @@ export default function Navbar() {
 
           {!isAdmin && (
             <NavLink to="/cart" aria-label="Cart" className={linkClass}>
-              <span className="relative inline-flex">
-                <ShoppingBag size={18} strokeWidth={1.75} />
+              <span className="relative inline-flex items-center justify-center">
+                {cartLoading && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1.5 animate-spin rounded-full border-2 border-accent/25 border-t-accent"
+                  />
+                )}
+                <ShoppingBag size={18} strokeWidth={1.75} className={cartLoading ? 'opacity-70' : ''} />
                 {count > 0 && (
                   <span className="absolute -right-2.5 -top-2 min-w-4 rounded-md bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-paper">
                     {count}
